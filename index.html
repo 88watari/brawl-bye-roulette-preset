@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-<title>브롤스타즈 부전승 룰렛 v1.5 [본선진출]</title>
+<title>브롤 부전승 룰렛 v1.6 [본선진출]</title>
 <script>
 (function(){
   const _warn=console.warn.bind(console),_error=console.error.bind(console);
@@ -35,7 +35,7 @@
   @keyframes diagonalScroll{0%{background-position:0 0}100%{background-position:130px 130px}}
   @keyframes twinkle{0%,100%{opacity:.3;transform:scale(1)}50%{opacity:1;transform:scale(1.3)}}
   @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-  @keyframes pulse{0%,100%{box-shadow:0 0 20px #FFE234aa}50%{box-shadow:0 0 50px #FFE234,0 0 90px #FFB800aa}}
+  @keyframes pulse{0%,100%{box-shadow:0 0 20px #FFE234aa}50%{box-shadow:0 0 50px #FFE234,0 0 90px #FFB800aa}}@keyframes popIn{0%{opacity:0;transform:translate(-50%,-50%) scale(0.3)}60%{transform:translate(-50%,-50%) scale(1.1)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 </style>
 </head>
 <body>
@@ -99,20 +99,25 @@ function SlotRoulette({teams,onResult,isPC}){
   const [offset,setOffset]=useState(0);
   const animRef=useRef(null);
   const offsetRef=useRef(0);
+  const [revealed,setRevealed]=useState(false);
+  const [revealTeam,setRevealTeam]=useState(null);
   const IW=isPC?145:112,VIS=isPC?5:3;
   const ext=[...teams,...teams,...teams,...teams,...teams,...teams,...teams];
 
   const spin=()=>{
     if(spinning||teams.length<2)return;
-    setSpinning(true);
-    const s0=offsetRef.current,wi=teams.length*3+Math.floor(Math.random()*teams.length);
+    setSpinning(true);setRevealed(false);setRevealTeam(null);
+    const loopW=teams.length*IW;
+    const norm=-((((-offsetRef.current)%loopW)+loopW)%loopW);
+    offsetRef.current=norm;setOffset(norm);
+    const s0=norm,wi=teams.length*4+Math.floor(Math.random()*teams.length);
     const co=-(wi*IW-(VIS*IW)/2+IW/2),td=co-s0,dur=3000+Math.random()*1400,t0=performance.now();
     const ease=t=>1-Math.pow(1-t,4);
     const anim=now=>{
       const p=Math.min((now-t0)/dur,1),cur=s0+td*ease(p);
       offsetRef.current=cur;setOffset(cur);
       if(p<1)animRef.current=requestAnimationFrame(anim);
-      else{setSpinning(false);onResult(teams[wi%teams.length]);}
+      else{const winner=teams[wi%teams.length];setSpinning(false);setRevealTeam(winner);setRevealed(true);setTimeout(()=>onResult(winner),500);}
     };
     animRef.current=requestAnimationFrame(anim);
   };
@@ -126,8 +131,8 @@ function SlotRoulette({teams,onResult,isPC}){
         </div>
         <div style={{width:"100%",overflow:"hidden",borderRadius:20,border:"4px solid #FFE234",background:"#06060F",position:"relative",boxShadow:"0 0 0 2px #8B4500,0 0 40px rgba(255,220,50,.2),inset 0 0 40px rgba(0,0,0,.8)"}}>
           <div style={{position:"absolute",inset:0,zIndex:2,pointerEvents:"none",background:"linear-gradient(to right,#06060F 0%,transparent 20%,transparent 80%,#06060F 100%)"}}/>
-          <div style={{position:"absolute",left:"50%",top:0,bottom:0,transform:"translateX(-50%)",width:IW,border:"4px solid #FFE234",borderRadius:14,zIndex:3,pointerEvents:"none",boxShadow:spinning?"0 0 40px #FFE234,inset 0 0 20px rgba(255,220,50,.1)":"0 0 16px rgba(255,220,50,.4)",transition:"box-shadow .3s"}}/>
-          <div style={{display:"flex",transform:`translateX(${offset}px)`,willChange:"transform",padding:"14px 0"}}>
+          <div style={{position:"absolute",left:"50%",top:0,bottom:0,transform:"translateX(-50%)",width:IW,border:"4px solid #FFE234",borderRadius:14,zIndex:3,pointerEvents:"none",boxShadow:revealed?"0 0 60px #FFE234,0 0 80px rgba(255,220,50,.5),inset 0 0 20px rgba(255,220,50,.2)":spinning?"0 0 40px #FFE234,inset 0 0 20px rgba(255,220,50,.1)":"0 0 16px rgba(255,220,50,.4)",transition:"box-shadow .3s"}}/>
+          <div style={{display:"flex",transform:`translateX(${offset}px)`,willChange:"transform",padding:"14px 0",filter:spinning?"blur(8px) brightness(0.4)":"blur(6px) brightness(0.5)",transition:"filter 0.1s"}}>
             {ext.map((team,i)=>(
               <div key={i} style={{minWidth:IW,height:ih,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6}}>
                 <div style={{width:isz,height:isz,borderRadius:isPC?22:16,background:`linear-gradient(135deg,${team.color}bb,${team.color}66)`,border:`3px solid ${team.color}99`,display:"flex",alignItems:"center",justifyContent:"center",padding:isPC?14:10,position:"relative",boxShadow:"0 4px 12px rgba(0,0,0,.5)"}}>
@@ -136,10 +141,16 @@ function SlotRoulette({teams,onResult,isPC}){
                     {team.name}
                   </div>
                 </div>
-                <span style={{color:"#FFE234",fontSize:isPC?12:10,fontWeight:900,textAlign:"center",fontFamily:"'Black Han Sans','Arial Black',Arial",marginTop:12,textShadow:"0 1px 4px rgba(0,0,0,.8)"}}>{team.name}</span>
+                <span style={{color:"#FFE234",fontSize:isPC?22:17,fontWeight:900,textAlign:"center",fontFamily:"'Black Han Sans','Arial Black',Arial",marginTop:12,textShadow:"0 1px 4px rgba(0,0,0,.8)"}}>{team.name}</span>
               </div>
             ))}
           </div>
+          {revealed&&revealTeam&&(
+            <div style={{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",width:IW-8,zIndex:4,background:"rgba(10,28,70,0.95)",borderRadius:14,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"14px 8px",gap:8,animation:"popIn 0.4s cubic-bezier(0.34,1.56,0.64,1)"}}>
+              <div style={{width:44,height:44,borderRadius:"50%",background:revealTeam.color,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:18,color:"#fff",boxShadow:"0 0 12px "+revealTeam.color+"88"}}>{revealTeam.idx+1}</div>
+              <span style={{fontSize:isPC?26:20,fontWeight:900,color:"#FFE234",textShadow:"0 2px 0 #8B4500",textAlign:"center",letterSpacing:1}}>{revealTeam.name}</span>
+            </div>
+          )}
         </div>
         <div style={{position:"absolute",bottom:-14,left:"50%",transform:"translateX(-50%)",zIndex:10}}>
           <svg width="32" height="28" viewBox="0 0 32 28"><polygon points="16,0 0,28 32,28" fill="#FFE234" stroke="#8B4500" strokeWidth="2"/></svg>
@@ -312,7 +323,7 @@ function App(){
             <span style={{fontSize:13,color:"#FFE234",fontWeight:900}}>{teamCount}개 팀 중 {byeCountInput}개 팀 부전승 추첨</span>
           </div>
           <button className="bb" onClick={handleStart} style={{padding:"14px 0",fontSize:18,letterSpacing:2,borderRadius:50,width:"100%"}}>추첨 시작 →</button>
-          <p style={{textAlign:"center",fontSize:9,color:"#334"}}>v1.5</p>
+          <p style={{textAlign:"center",fontSize:9,color:"#334"}}>v1.6</p>
         </div>
       </div>
     </div>
